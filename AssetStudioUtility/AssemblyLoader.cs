@@ -7,14 +7,20 @@ namespace AssetStudio
     public class AssemblyLoader
     {
         public bool Loaded;
-        private Dictionary<string, ModuleDefinition> moduleDic = new Dictionary<string, ModuleDefinition>();
+        private readonly Dictionary<string, ModuleDefinition> moduleDic = new();
 
         public void Load(string path)
         {
-            var files = Directory.GetFiles(path, "*.dll");
+            string[] files = Directory.GetFiles(path, "*.dll");
             var resolver = new MyAssemblyResolver();
-            var readerParameters = new ReaderParameters();
-            readerParameters.AssemblyResolver = resolver;
+            // Add path to the DummyDll directory to avoid transform failure for MonoBehaviour's TypeTree,
+            // especially when the caller project (which references AssetStudio and AssetStudioUtility) is a single-file published app
+            // (which does not have mscorlib.dll in its working directory).
+            resolver.AddSearchDirectory(Path.GetFullPath(path));
+            var readerParameters = new ReaderParameters()
+            {
+                AssemblyResolver = resolver
+            };
             foreach (var file in files)
             {
                 try
